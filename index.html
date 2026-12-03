@@ -3,118 +3,1130 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>カラーソート 〜 いろわけパズル</title>
+<title>カラーソート 〜 色分けパズル</title>
 <style>
+  :root {
+    --bottle-w: 62px;
+    --bottle-h: 164px;
+    --neck-w: 30px;
+    --neck-h: 15px;
+    --body-top: 16px;
+    --body-h: 148px;
+    --glass-base-h: 6px;
+    --unit-h: 31px;
+    --curve-overlap: 6px;
+  }
+
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { height:100%; }
+  html, body { min-height:100%; }
+
   body {
     font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
-    background: radial-gradient(1200px 800px at 50% -10%, #2b3a6e 0%, #141b3d 55%, #0b1030 100%);
-    color:#fff; min-height:100%;
-    display:flex; flex-direction:column; align-items:center;
-    padding:14px 10px 30px; user-select:none; -webkit-user-select:none;
+    color:#f4f7ff;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:18px 12px 38px;
+    user-select:none;
+    -webkit-user-select:none;
     overflow-x:hidden;
+    position:relative;
+    /* 深いミッドナイトネイビー×パープルの魔法アトリエ背景 */
+    background:
+      radial-gradient(860px 480px at 50% -4%, rgba(138, 108, 255, 0.28) 0%, rgba(68, 96, 215, 0.12) 45%, transparent 74%),
+      radial-gradient(560px 440px at 14% 30%, rgba(160, 82, 255, 0.16) 0%, transparent 65%),
+      radial-gradient(560px 440px at 86% 32%, rgba(56, 172, 255, 0.14) 0%, transparent 65%),
+      radial-gradient(1100px 760px at 50% 108%, #181c44 0%, #0d1230 52%, #070a20 100%);
+    background-color:#070a20;
   }
-  h1 { font-size:26px; letter-spacing:.08em; text-shadow:0 2px 10px rgba(120,160,255,.55); }
-  h1 .star { color:#ffd94d; }
-  .sub { font-size:12px; opacity:.75; margin-top:2px; }
+
+  /* 柔らかいスポットライト（上からの光のカーテン） */
+  .bg-lights {
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:0;
+    overflow:hidden;
+  }
+  .spotlight {
+    position:absolute;
+    top:-120px;
+    left:50%;
+    transform:translateX(-50%);
+    width:min(960px, 140vw);
+    height:76vh;
+    background:
+      conic-gradient(from 180deg at 50% 0%,
+        transparent 0deg,
+        transparent 148deg,
+        rgba(170, 210, 255, 0.08) 162deg,
+        rgba(225, 242, 255, 0.14) 180deg,
+        rgba(170, 210, 255, 0.08) 198deg,
+        transparent 212deg,
+        transparent 360deg);
+    filter:blur(18px);
+    animation:spotlightSway 11s ease-in-out infinite alternate;
+  }
+  .spotlight-glow {
+    position:absolute;
+    top:-80px;
+    left:50%;
+    transform:translateX(-50%);
+    width:460px;
+    height:260px;
+    border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(195, 224, 255, 0.24) 0%, rgba(125, 165, 255, 0.08) 48%, transparent 74%);
+    filter:blur(20px);
+  }
+  .ambient-vignette {
+    position:absolute;
+    inset:0;
+    background:radial-gradient(ellipse 80% 72% at 50% 42%, transparent 48%, rgba(3, 5, 16, 0.56) 100%);
+  }
+  @keyframes spotlightSway {
+    0%   { transform:translateX(-50%) rotate(-2.5deg) scaleX(0.98); opacity:0.86; }
+    100% { transform:translateX(-50%) rotate(2.5deg) scaleX(1.04); opacity:1; }
+  }
+
+  /* 浮遊するキラキラ粒子 */
+  .bg-sparkles {
+    position:fixed;
+    inset:0;
+    pointer-events:none;
+    z-index:1;
+    overflow:hidden;
+  }
+  .bg-orb {
+    position:absolute;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(255,255,255,0.92) 0%, rgba(190,225,255,0.45) 45%, transparent 72%);
+    opacity:0;
+    animation:floatSparkle linear infinite;
+  }
+  .bg-star {
+    position:absolute;
+    opacity:0;
+    animation:twinkleFloat ease-in-out infinite;
+  }
+  .bg-star::before,
+  .bg-star::after {
+    content:"";
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform:translate(-50%, -50%);
+    background:linear-gradient(90deg, transparent, rgba(255,248,215,0.95), transparent);
+    border-radius:999px;
+  }
+  .bg-star::before { width:100%; height:18%; }
+  .bg-star::after  { width:18%; height:100%; background:linear-gradient(180deg, transparent, rgba(255,248,215,0.95), transparent); }
+
+  @keyframes floatSparkle {
+    0%   { transform:translate3d(0, 16px, 0) scale(0.7); opacity:0; }
+    18%  { opacity:var(--op, 0.55); }
+    82%  { opacity:var(--op, 0.55); }
+    100% { transform:translate3d(var(--drift, 18px), -80px, 0) scale(1.1); opacity:0; }
+  }
+  @keyframes twinkleFloat {
+    0%, 100% { transform:translateY(0) scale(0.55) rotate(0deg); opacity:0.12; }
+    50%      { transform:translateY(-14px) scale(1.15) rotate(22deg); opacity:0.88; }
+  }
+
+  /* コンテンツ全面を背景より前に */
+  header, .bar, #board, #msg, .hint {
+    position:relative;
+    z-index:2;
+  }
+
+  header {
+    text-align:center;
+    margin-bottom:2px;
+  }
+  h1 {
+    font-size:27px;
+    letter-spacing:.10em;
+    font-weight:800;
+    background:linear-gradient(180deg, #ffffff 15%, #dbe9ff 72%, #b6ceff 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:drop-shadow(0 3px 12px rgba(120, 170, 255, 0.45));
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+  }
+  h1 .star {
+    color:#ffe066;
+    -webkit-text-fill-color:#ffe066;
+    font-size:22px;
+    filter:drop-shadow(0 0 8px rgba(255, 220, 90, 0.85));
+    animation:headerStarPulse 3.2s ease-in-out infinite;
+  }
+  h1 .star:last-child { animation-delay:1.6s; }
+  @keyframes headerStarPulse {
+    0%, 100% { transform:scale(1) rotate(0deg); filter:drop-shadow(0 0 6px rgba(255, 220, 90, 0.7)); }
+    50%      { transform:scale(1.16) rotate(12deg); filter:drop-shadow(0 0 14px rgba(255, 232, 130, 1)); }
+  }
+  .sub {
+    font-size:12.5px;
+    color:rgba(218, 232, 255, 0.78);
+    margin-top:4px;
+    letter-spacing:.04em;
+  }
+
+  /* 操作バー（ガラスモーフィズム） */
   .bar {
-    display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center;
-    margin:14px 0 6px; max-width:560px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    justify-content:center;
+    align-items:center;
+    margin:12px 0 6px;
+    max-width:740px;
+    padding:8px 14px;
+    border-radius:22px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.04));
+    border:1px solid rgba(210, 232, 255, 0.16);
+    box-shadow:0 8px 26px rgba(4, 8, 28, 0.42), inset 0 1px 0 rgba(255,255,255,0.18);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
   }
   .bar .stat {
-    background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18);
-    border-radius:999px; padding:6px 14px; font-size:14px;
+    background:rgba(12, 18, 46, 0.55);
+    border:1px solid rgba(190, 220, 255, 0.22);
+    border-radius:999px;
+    padding:6px 14px;
+    font-size:14px;
+    box-shadow:inset 0 2px 6px rgba(0,0,0,0.35);
+    color:#dce9ff;
+  }
+  .bar .stat b {
+    color:#ffe478;
+    font-size:15px;
+    margin-left:2px;
+    text-shadow:0 0 8px rgba(255, 220, 90, 0.45);
   }
   button, select {
-    font-family:inherit; font-size:15px; color:#fff; cursor:pointer;
-    background:linear-gradient(180deg,#4a63c8,#35499c);
-    border:1px solid rgba(255,255,255,.25); border-radius:999px;
-    padding:8px 16px; box-shadow:0 3px 0 rgba(0,0,0,.35);
+    font-family:inherit;
+    font-size:14.5px;
+    font-weight:600;
+    color:#fff;
+    cursor:pointer;
+    background:linear-gradient(180deg, #5d7cf0 0%, #3d56b8 65%, #30459c 100%);
+    border:1px solid rgba(220, 238, 255, 0.34);
+    border-radius:999px;
+    padding:7px 15px;
+    box-shadow:0 4px 10px rgba(7, 12, 38, 0.42), 0 2px 0 rgba(20, 32, 82, 0.9), inset 0 1px 0 rgba(255,255,255,0.38);
+    transition:transform .14s ease, box-shadow .14s ease, filter .14s ease;
   }
-  button:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.35); }
-  button.sub2 { background:linear-gradient(180deg,#5a5f7d,#3c405c); }
-  select option { color:#111; }
+  button:hover, select:hover {
+    filter:brightness(1.08);
+    transform:translateY(-1px);
+  }
+  button:active {
+    transform:translateY(2px);
+    box-shadow:0 1px 4px rgba(7, 12, 38, 0.42), 0 0 0 rgba(20, 32, 82, 0.9), inset 0 1px 0 rgba(255,255,255,0.28);
+  }
+  button.sub2 {
+    background:linear-gradient(180deg, #626b91 0%, #454c6d 65%, #363c59 100%);
+    box-shadow:0 4px 10px rgba(7, 12, 38, 0.38), 0 2px 0 rgba(25, 28, 48, 0.9), inset 0 1px 0 rgba(255,255,255,0.28);
+  }
+  select {
+    padding-right:26px;
+  }
+  select option { color:#161b33; background:#eef3ff; }
+
+  /* ボード＆棚板レイアウト */
   #board {
-    display:flex; flex-wrap:wrap; justify-content:center; align-content:flex-start;
-    gap:26px 16px; max-width:560px; margin-top:22px; padding:0 4px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:26px;
+    width:100%;
+    max-width:640px;
+    margin-top:26px;
+    padding:0 6px;
+    overflow:visible;
   }
-  .shelf {
-    position:relative; width:100%; height:0;
+
+  .shelf-row {
+    position:relative;
+    width:100%;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    overflow:visible;
+    z-index:1;
   }
+  .shelf-row.has-pouring {
+    z-index:50;
+  }
+
+  /* 棚の背面に落ちる柔らかい光だまり */
+  .shelf-row::before {
+    content:"";
+    position:absolute;
+    bottom:10px;
+    left:50%;
+    transform:translateX(-50%);
+    width:86%;
+    height:92px;
+    background:radial-gradient(ellipse at 50% 85%, rgba(165, 206, 255, 0.13) 0%, rgba(110, 150, 255, 0.04) 55%, transparent 78%);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  .shelf-bottles {
+    display:flex;
+    justify-content:center;
+    align-items:flex-end;
+    gap:20px;
+    padding:0 18px;
+    position:relative;
+    z-index:2;
+    overflow:visible;
+  }
+
+  /* 立体的な木製×ガラス調の棚板 */
+  .shelf-board {
+    position:relative;
+    width:min(100%, 580px);
+    height:22px;
+    margin-top:-6px;
+    z-index:1;
+    pointer-events:none;
+  }
+  /* 棚の上面（奥行きを表現する台形・温かみのあるアンバー光沢） */
+  .shelf-top {
+    position:absolute;
+    top:0;
+    left:10px;
+    right:10px;
+    height:11px;
+    border-radius:6px 6px 2px 2px;
+    background:
+      linear-gradient(90deg,
+        rgba(255,210,140,0.03) 0%,
+        rgba(255,205,130,0.22) 28%,
+        rgba(255,228,170,0.32) 50%,
+        rgba(255,205,130,0.22) 72%,
+        rgba(255,210,140,0.03) 100%),
+      linear-gradient(180deg, #5e4456 0%, #443146 60%, #312338 100%);
+    box-shadow:inset 0 1px 0 rgba(255, 224, 172, 0.40);
+    transform:perspective(280px) rotateX(26deg);
+    transform-origin:bottom center;
+  }
+  /* 棚板の正面エッジ */
+  .shelf-front {
+    position:absolute;
+    top:9px;
+    left:4px;
+    right:4px;
+    height:12px;
+    border-radius:3px 3px 7px 7px;
+    background:
+      repeating-linear-gradient(90deg,
+        rgba(255,255,255,0.02) 0px,
+        rgba(255,255,255,0.02) 18px,
+        rgba(0,0,0,0.05) 18px,
+        rgba(0,0,0,0.05) 36px),
+      linear-gradient(180deg, #4b3b58 0%, #31253d 52%, #22192d 100%);
+    border-top:1px solid rgba(255, 232, 215, 0.28);
+    border-bottom:1px solid rgba(8, 6, 18, 0.78);
+    box-shadow:
+      0 12px 24px rgba(3, 5, 16, 0.68),
+      0 4px 8px rgba(3, 5, 16, 0.55);
+  }
+  /* 棚の左右の支え（ブラケット風アクセント） */
+  .shelf-front::before,
+  .shelf-front::after {
+    content:"";
+    position:absolute;
+    bottom:-7px;
+    width:16px;
+    height:7px;
+    border-radius:0 0 6px 6px;
+    background:linear-gradient(180deg, #2b2138, #191324);
+    box-shadow:0 3px 6px rgba(0,0,0,0.5);
+  }
+  .shelf-front::before { left:26px; }
+  .shelf-front::after  { right:26px; }
+
+  /* ボトルラッパー */
   .bottle-wrap {
-    display:flex; flex-direction:column; align-items:center; gap:6px;
-    cursor:pointer; position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    cursor:pointer;
+    position:relative;
+    z-index:2;
+    padding-bottom:2px;
+    -webkit-tap-highlight-color:transparent;
   }
-  .bottle {
-    position:relative; width:52px; height:158px;
-    transition:transform .18s ease;
-    transform-origin:50% 90%;
-    filter:drop-shadow(0 6px 6px rgba(0,0,0,.45));
+  .bottle-wrap.is-pouring {
+    z-index:60;
   }
-  .bottle-wrap.selected .bottle { transform:translateY(-16px); }
-  .bottle-wrap.pouring .bottle { transform:rotate(-38deg) translate(-6px,-14px); }
-  .bottle-wrap.done .bottle { filter:drop-shadow(0 0 10px rgba(255,230,120,.85)); }
-  .neck {
-    position:absolute; top:0; left:50%; transform:translateX(-50%);
-    width:26px; height:16px; border-radius:6px 6px 3px 3px;
-    background:linear-gradient(90deg, rgba(190,220,255,.25), rgba(255,255,255,.55) 45%, rgba(190,220,255,.25));
-    border:2px solid rgba(210,230,255,.75); border-bottom:none; z-index:3;
+  .bottle-wrap.is-receiving {
+    z-index:20;
   }
-  .body-glass {
-    position:absolute; top:13px; left:0; width:52px; height:145px;
-    border-radius:12px 12px 22px 22px;
-    border:2px solid rgba(210,230,255,.75);
-    background:linear-gradient(90deg, rgba(190,220,255,.14), rgba(255,255,255,.20) 40%, rgba(190,220,255,.10));
-    overflow:hidden; z-index:1;
+
+  /* 棚板に落ちる底の影＋屈折コースティクス光 */
+  .bottle-shadow {
+    position:absolute;
+    bottom:-4px;
+    left:50%;
+    transform:translateX(-50%);
+    width:calc(var(--bottle-w) * 1.04);
+    height:13px;
+    border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(2, 4, 14, 0.72) 0%, rgba(2, 4, 14, 0.36) 54%, transparent 78%);
+    filter:blur(2px);
+    transition:transform .24s cubic-bezier(0.22, 1, 0.36, 1), opacity .24s ease;
+    pointer-events:none;
+    z-index:0;
   }
-  .liquid { position:absolute; left:0; bottom:0; width:100%; display:flex; flex-direction:column-reverse; }
-  .unit { width:100%; height:34px; position:relative; }
-  .unit::after {
-    content:""; position:absolute; top:0; left:0; right:0; height:5px;
-    background:rgba(255,255,255,.35); border-radius:50%;
+  /* 底の液体カラーがうっすら棚板に透ける光 */
+  .bottle-caustic {
+    position:absolute;
+    bottom:-3px;
+    left:50%;
+    transform:translateX(-50%);
+    width:calc(var(--bottle-w) * 0.78);
+    height:9px;
+    border-radius:50%;
+    background:radial-gradient(ellipse at center, var(--bottom-glow, transparent) 0%, transparent 72%);
+    opacity:0.42;
+    filter:blur(3px);
+    transition:transform .24s ease, opacity .24s ease;
+    pointer-events:none;
+    z-index:1;
   }
-  .shine {
-    position:absolute; top:22px; left:7px; width:8px; height:105px; border-radius:6px;
-    background:linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.05)); z-index:2;
+  .bottle-wrap.selected .bottle-shadow {
+    transform:translateX(-50%) scale(0.76);
+    opacity:0.48;
   }
+  .bottle-wrap.selected .bottle-caustic {
+    transform:translateX(-50%) scale(0.82);
+    opacity:0.65;
+  }
+  .bottle-wrap.is-pouring .bottle-shadow,
+  .bottle-wrap.is-pouring .bottle-caustic {
+    transform:translateX(-50%) scale(0.5);
+    opacity:0.12;
+  }
+
+  /* 完成時の⭐バッジ */
   .cap-badge {
-    font-size:15px; height:18px; line-height:18px; opacity:0; transition:opacity .2s;
+    font-size:17px;
+    height:22px;
+    line-height:22px;
+    margin-bottom:7px;
+    opacity:0;
+    transform:translateY(6px) scale(0.5);
+    transition:opacity .28s ease, transform .38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    filter:drop-shadow(0 0 8px rgba(255, 224, 102, 0.95));
+    pointer-events:none;
   }
-  .bottle-wrap.done .cap-badge { opacity:1; }
-  #msg { min-height:30px; font-size:19px; margin-top:16px; text-align:center; }
-  .hint { font-size:12px; opacity:.65; margin-top:6px; text-align:center; line-height:1.7; }
-  .confetti { position:fixed; top:-12px; border-radius:3px; pointer-events:none; z-index:50;
-    animation:fall linear forwards; }
-  @keyframes fall { to { transform:translateY(105vh) rotate(720deg); opacity:.9; } }
-  @media (max-width:420px){
-    .bottle{ width:46px; height:142px; }
-    .body-glass{ width:46px; height:130px; }
-    .unit{ height:30px; }
-    #board{ gap:22px 11px; }
+  .bottle-wrap.done .cap-badge {
+    opacity:1;
+    transform:translateY(0) scale(1);
+    animation:badgeFloat 2.4s ease-in-out infinite;
+  }
+  @keyframes badgeFloat {
+    0%, 100% { transform:translateY(0) scale(1); filter:drop-shadow(0 0 7px rgba(255, 224, 102, 0.85)); }
+    50%      { transform:translateY(-3px) scale(1.1); filter:drop-shadow(0 0 14px rgba(255, 238, 150, 1)); }
+  }
+
+  /* ガラスボトル本体 */
+  .bottle {
+    position:relative;
+    width:var(--bottle-w);
+    height:var(--bottle-h);
+    transform-origin:50% 50%;
+    transition:transform .24s cubic-bezier(0.22, 1, 0.36, 1), filter .24s ease;
+    filter:drop-shadow(0 7px 10px rgba(2, 6, 22, 0.45));
+    z-index:2;
+    will-change:transform;
+  }
+  .bottle-wrap:not(.selected):not(.is-pouring):hover .bottle {
+    transform:translateY(-4px);
+  }
+  .bottle-wrap.selected .bottle {
+    transform:translateY(-16px);
+    filter:
+      drop-shadow(0 18px 18px rgba(3, 8, 26, 0.56))
+      drop-shadow(0 0 14px rgba(175, 220, 255, 0.55));
+  }
+  .bottle-wrap.done .bottle {
+    filter:
+      drop-shadow(0 7px 10px rgba(2, 6, 22, 0.48))
+      drop-shadow(0 0 13px rgba(255, 228, 120, 0.58));
+  }
+  .bottle-wrap.just-completed .bottle {
+    animation:completePop .55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes completePop {
+    0%   { transform:scale(1); }
+    35%  { transform:translateY(-10px) scale(1.06, 0.96); }
+    65%  { transform:translateY(0) scale(0.97, 1.03); }
+    100% { transform:scale(1); }
+  }
+  .bottle-wrap.win-dance .bottle {
+    animation:winBounce 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) var(--dance-delay, 0s) 2;
+  }
+  @keyframes winBounce {
+    0%, 100% { transform:translateY(0) rotate(0deg); }
+    35%      { transform:translateY(-16px) rotate(-3deg); }
+    65%      { transform:translateY(-12px) rotate(3deg); }
+  }
+
+  /* ボトルの口リム（斜め上から見た3Dクリスタルブルーのガラス輪） */
+  .neck-lip {
+    position:absolute;
+    top:0;
+    left:50%;
+    transform:translateX(-50%);
+    width:calc(var(--neck-w) + 7px);
+    height:9px;
+    border-radius:50%;
+    background:linear-gradient(90deg,
+      rgba(58, 128, 245, 0.85) 0%,
+      rgba(155, 215, 255, 0.96) 24%,
+      rgba(86, 156, 250, 0.72) 52%,
+      rgba(150, 210, 255, 0.88) 80%,
+      rgba(48, 112, 230, 0.85) 100%);
+    border:1px solid rgba(170, 222, 255, 0.82);
+    box-shadow:
+      0 2px 4px rgba(4, 10, 34, 0.55),
+      inset 0 1.5px 2px rgba(235, 248, 255, 0.92),
+      inset 0 -2px 3px rgba(24, 72, 180, 0.75);
+    z-index:6;
+  }
+  /* 口の内側の暗い開口部（3Dリング感） */
+  .neck-lip::before {
+    content:"";
+    position:absolute;
+    left:4px;
+    right:4px;
+    top:1.5px;
+    height:4px;
+    border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(6, 12, 38, 0.88) 0%, rgba(28, 66, 150, 0.65) 100%);
+    box-shadow:inset 0 1px 1.5px rgba(0, 0, 0, 0.65);
+  }
+
+  /* ボトルの首（澄んだブルーガラスのくびれ） */
+  .neck {
+    position:absolute;
+    top:5px;
+    left:50%;
+    transform:translateX(-50%);
+    width:var(--neck-w);
+    height:var(--neck-h);
+    border-radius:3px 3px 8px 8px;
+    background:linear-gradient(90deg,
+      rgba(62, 138, 250, 0.52) 0%,
+      rgba(160, 216, 255, 0.40) 18%,
+      rgba(12, 22, 62, 0.34) 48%,
+      rgba(40, 92, 198, 0.24) 80%,
+      rgba(68, 146, 255, 0.54) 100%);
+    border-left:1.5px solid rgba(112, 184, 255, 0.78);
+    border-right:1.5px solid rgba(92, 168, 255, 0.72);
+    box-shadow:
+      inset 2px 0 3px rgba(175, 225, 255, 0.45),
+      inset -2px 0 3px rgba(64, 138, 245, 0.42),
+      inset 0 3px 4px rgba(4, 10, 36, 0.45);
+    z-index:4;
+  }
+  /* 首のシャープなガラス光沢 */
+  .neck::after {
+    content:"";
+    position:absolute;
+    top:4px;
+    left:4px;
+    width:2.5px;
+    height:9px;
+    border-radius:3px;
+    background:linear-gradient(180deg, rgba(245,252,255,0.92), rgba(150,210,255,0.12));
+  }
+
+  /* 完成時のガラス栓（キラキラした宝石キャップ） */
+  .glass-stopper {
+    position:absolute;
+    top:-7px;
+    left:50%;
+    transform:translateX(-50%) translateY(-8px) scale(0.6);
+    width:20px;
+    height:11px;
+    border-radius:8px 8px 3px 3px;
+    background:linear-gradient(135deg, #fff9d6 0%, #ffe066 45%, #f59f00 100%);
+    border:1px solid rgba(255, 252, 230, 0.9);
+    box-shadow:0 0 10px rgba(255, 224, 102, 0.8), inset 0 2px 3px rgba(255,255,255,0.85);
+    opacity:0;
+    transition:opacity .28s ease, transform .36s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index:7;
+    pointer-events:none;
+  }
+  .bottle-wrap.done .glass-stopper {
+    opacity:1;
+    transform:translateX(-50%) translateY(0) scale(1);
+  }
+
+  /* 胴体のガラス容器（白濁ゼロ・透き通った3Dクリスタルブルーガラス） */
+  .body-glass {
+    position:absolute;
+    top:var(--body-top);
+    left:0;
+    width:var(--bottle-w);
+    height:var(--body-h);
+    border-radius:17px 17px 16px 16px;
+    border:1.5px solid rgba(92, 168, 255, 0.68);
+    border-top-color:rgba(150, 212, 255, 0.82);
+    border-bottom-color:rgba(76, 152, 255, 0.82);
+    /* 澄んだダーククリアガラス（空ボトルが白く曇らず透明感抜群） */
+    background:
+      linear-gradient(180deg,
+        rgba(125, 195, 255, 0.16) 0%,
+        rgba(14, 24, 64, 0.16) 14%,
+        rgba(10, 18, 48, 0.22) 82%,
+        rgba(64, 142, 255, 0.28) 100%),
+      linear-gradient(90deg,
+        rgba(68, 148, 255, 0.34) 0%,
+        rgba(18, 34, 86, 0.18) 14%,
+        rgba(8, 16, 46, 0.24) 50%,
+        rgba(22, 42, 102, 0.16) 86%,
+        rgba(72, 152, 255, 0.36) 100%);
+    /* クリアブルーの厚いガラス壁・底の屈折感 */
+    box-shadow:
+      inset 3.5px 0 5px rgba(105, 185, 255, 0.38),
+      inset -3.5px 0 5px rgba(72, 152, 255, 0.34),
+      inset 0 4px 7px rgba(150, 212, 255, 0.22),
+      inset 0 -8px 10px rgba(58, 138, 255, 0.44),
+      0 0 0 1px rgba(42, 106, 224, 0.24);
+    overflow:hidden;
+    z-index:2;
+  }
+
+  /* 瓶底の澄んだ青いガラス厚み（屈折だまり） */
+  .glass-base {
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:0;
+    height:11px;
+    border-radius:0 0 14px 14px;
+    background:
+      radial-gradient(ellipse 84% 70% at 50% 82%,
+        var(--bottom-refract, rgba(78, 158, 255, 0.38)) 0%,
+        rgba(56, 132, 248, 0.24) 60%,
+        transparent 100%),
+      linear-gradient(180deg,
+        rgba(46, 118, 238, 0.08) 0%,
+        rgba(78, 160, 255, 0.36) 58%,
+        rgba(148, 210, 255, 0.56) 100%);
+    z-index:1;
+    pointer-events:none;
+  }
+
+  /* 液体コンテナ（左右の青いガラス壁の内側に収める＋高彩度リッチ発色） */
+  .liquid {
+    position:absolute;
+    left:3.5px;
+    right:3.5px;
+    bottom:var(--glass-base-h);
+    display:flex;
+    flex-direction:column-reverse;
+    z-index:2;
+    border-radius:0 0 13px 13px;
+    filter:saturate(1.26) contrast(1.06);
+  }
+
+  /* 液体の連続ブロック（同じ色は1要素で境界ゼロ・異色境目は3D楕円カーブ） */
+  .unit {
+    width:100%;
+    height:calc(var(--unit-h) * var(--run, 1));
+    position:relative;
+    /* 3D円柱の強い立体陰影（両端がグッと落ち込み左寄りに艶ハイライト） */
+    background-image:
+      linear-gradient(90deg,
+        rgba(4, 8, 28, 0.46) 0%,
+        rgba(4, 8, 28, 0.14) 11%,
+        rgba(255, 255, 255, 0.24) 24%,
+        rgba(255, 255, 255, 0.09) 39%,
+        rgba(0, 0, 0, 0.00) 56%,
+        rgba(0, 0, 0, 0.16) 80%,
+        rgba(255, 255, 255, 0.12) 91%,
+        rgba(4, 8, 28, 0.44) 100%),
+      linear-gradient(180deg, var(--c1) 0%, var(--c2) 100%);
+    border-radius:0 0 50% 50% / 0 0 8px 8px;
+    transition:height 270ms cubic-bezier(0.32, 0.08, 0.24, 1);
+  }
+  /* 最下層は瓶の底に沿って丸角フィット */
+  .unit:first-child {
+    border-radius:0 0 13px 13px;
+    box-shadow:inset 0 -4px 7px rgba(4, 8, 28, 0.28);
+  }
+  /* 下の別色の上に3D楕円カーブを描いてピタッと重なる */
+  .unit.diff-below {
+    height:calc(var(--unit-h) * var(--run, 1) + var(--curve-overlap));
+    margin-bottom:calc(var(--curve-overlap) * -1);
+    box-shadow:
+      0 1.5px 3px rgba(4, 8, 28, 0.24),
+      inset 0 -2px 4px rgba(4, 8, 28, 0.16);
+  }
+  /* 注ぎ切って空になる最上ランの液面フェードアウト */
+  .unit.draining-empty::before,
+  .unit.draining-empty .meniscus-glint {
+    opacity:0;
+    transition:opacity 200ms ease;
+  }
+
+  /* 最上層の自然な液面（表面張力の浅いメニスカス・本体と一体になじむ） */
+  .unit.is-top {
+    border-top-left-radius:50% 3px;
+    border-top-right-radius:50% 3px;
+  }
+  .unit.is-top::before {
+    content:"";
+    position:absolute;
+    top:-3px;
+    left:0;
+    right:0;
+    height:6px;
+    border-radius:50%;
+    background:
+      linear-gradient(90deg,
+        rgba(4, 8, 28, 0.36) 0%,
+        rgba(255, 255, 255, 0.28) 24%,
+        rgba(255, 255, 255, 0.14) 48%,
+        rgba(0, 0, 0, 0.08) 80%,
+        rgba(4, 8, 28, 0.34) 100%),
+      linear-gradient(180deg,
+        rgba(255, 255, 255, 0.26) 0%,
+        rgba(255, 255, 255, 0.04) 100%),
+      var(--c1);
+    box-shadow:inset 0 -1px 1.5px rgba(255, 255, 255, 0.36);
+    pointer-events:none;
+  }
+  /* 液面手前のごく繊細な光沢ライン */
+  .unit.is-top .meniscus-glint {
+    position:absolute;
+    top:0px;
+    left:16%;
+    width:34%;
+    height:2px;
+    border-radius:999px;
+    background:linear-gradient(90deg, rgba(255,255,255,0.52), rgba(255,255,255,0.08) 80%, transparent);
+    filter:blur(0.4px);
+    pointer-events:none;
+    z-index:4;
+  }
+
+  /* 液体の中の控えめな微細気泡 */
+  .unit .bubble {
+    position:absolute;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, rgba(255,255,255,0.85), rgba(255,255,255,0.15) 65%, transparent 100%);
+    pointer-events:none;
+    opacity:0.24;
+  }
+
+  /* 注がれた直後の液面ゆらぎ */
+  .bottle-wrap.just-poured .unit.is-top::before {
+    animation:meniscusWave 460ms ease-out;
+  }
+  @keyframes meniscusWave {
+    0%   { transform:scaleY(1) scaleX(1); }
+    25%  { transform:scaleY(1.38) scaleX(0.96) translateY(-1px); }
+    55%  { transform:scaleY(0.84) scaleX(1.02) translateY(1px); }
+    80%  { transform:scaleY(1.12) scaleX(0.99); }
+    100% { transform:scaleY(1) scaleX(1); }
+  }
+
+  /* 前面ガラスのシャープなクリスタルハイライト（液体の色を濁らせない） */
+  .glass-front {
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    z-index:10;
+    border-radius:inherit;
+  }
+  /* 左側の細くシャープな縦ガラス反射 */
+  .shine-main {
+    position:absolute;
+    top:12px;
+    left:6.5px;
+    width:3.5px;
+    height:calc(100% - 26px);
+    border-radius:999px;
+    background:linear-gradient(180deg,
+      rgba(255,255,255,0.74) 0%,
+      rgba(235,248,255,0.34) 24%,
+      rgba(220,242,255,0.14) 72%,
+      rgba(235,248,255,0.32) 94%,
+      rgba(255,255,255,0.02) 100%);
+  }
+  /* 左端のクリアブルー・エッジ光 */
+  .shine-edge {
+    position:absolute;
+    top:14px;
+    left:1.5px;
+    width:1.5px;
+    height:calc(100% - 30px);
+    border-radius:999px;
+    background:linear-gradient(180deg, rgba(190,232,255,0.85), rgba(115,188,255,0.28) 60%, rgba(175,224,255,0.68));
+  }
+  /* 右側の細いクリスタル・リム光 */
+  .shine-sub {
+    position:absolute;
+    top:16px;
+    right:3px;
+    width:2px;
+    height:calc(100% - 32px);
+    border-radius:999px;
+    background:linear-gradient(180deg,
+      rgba(155,215,255,0.52) 0%,
+      rgba(115,185,255,0.20) 55%,
+      rgba(165,220,255,0.48) 100%);
+  }
+  /* 肩の丸いクリスタル反射粒 */
+  .shine-shoulder {
+    position:absolute;
+    top:4px;
+    left:8px;
+    width:12px;
+    height:4.5px;
+    border-radius:50%;
+    background:radial-gradient(ellipse at center, rgba(240,250,255,0.88) 0%, rgba(180,225,255,0) 76%);
+    transform:rotate(-22deg);
+  }
+  /* 底カーブに沿った澄んだ青白いガラス反射 */
+  .shine-bottom {
+    position:absolute;
+    bottom:2px;
+    left:8px;
+    right:8px;
+    height:6px;
+    border-radius:0 0 12px 12px;
+    border-bottom:1.5px solid rgba(155, 215, 255, 0.72);
+    filter:blur(0.3px);
+    opacity:0.9;
+  }
+
+  /* 注ぐ液体のストリーム（滑らかなツヤ水流） */
+  .pour-stream {
+    position:fixed;
+    width:8px;
+    margin-left:-4px;
+    border-radius:999px;
+    pointer-events:none;
+    z-index:55;
+    transform-origin:top center;
+    background:
+      linear-gradient(90deg,
+        rgba(0,0,0,0.16) 0%,
+        rgba(255,255,255,0.72) 28%,
+        rgba(255,255,255,0.12) 62%,
+        rgba(0,0,0,0.18) 100%),
+      linear-gradient(180deg, var(--sc1) 0%, var(--sc2) 100%);
+    box-shadow:0 0 10px var(--sc1), inset 1.5px 0 2px rgba(255,255,255,0.75);
+    overflow:hidden;
+  }
+  /* ストリームの中を滑らかに流れるツヤのハイライト */
+  .pour-stream::after {
+    content:"";
+    position:absolute;
+    top:-45%;
+    left:1.5px;
+    width:2.5px;
+    height:55%;
+    border-radius:999px;
+    background:linear-gradient(180deg, transparent, rgba(255,255,255,0.85) 50%, transparent);
+    animation:streamGloss 280ms ease-in-out infinite;
+    opacity:0.75;
+  }
+  @keyframes streamGloss {
+    from { transform:translateY(0%); }
+    to   { transform:translateY(260%); }
+  }
+
+  /* 注ぎ時のしぶきパーティクル */
+  .splash-drop {
+    position:fixed;
+    width:6px;
+    height:6px;
+    border-radius:50%;
+    pointer-events:none;
+    z-index:42;
+    box-shadow:0 0 6px currentColor;
+    animation:splashFly 420ms cubic-bezier(0.2, 0.8, 0.4, 1) forwards;
+  }
+  @keyframes splashFly {
+    0%   { transform:translate(0, 0) scale(1); opacity:0.95; }
+    100% { transform:translate(var(--sx), var(--sy)) scale(0.25); opacity:0; }
+  }
+
+  /* ボトル完成時のミニ⭐バースト */
+  .mini-star {
+    position:fixed;
+    pointer-events:none;
+    z-index:48;
+    font-size:16px;
+    filter:drop-shadow(0 0 6px rgba(255, 224, 102, 0.9));
+    animation:miniStarBurst 760ms cubic-bezier(0.18, 0.88, 0.32, 1) forwards;
+  }
+  @keyframes miniStarBurst {
+    0%   { transform:translate(-50%, -50%) scale(0.3) rotate(0deg); opacity:1; }
+    70%  { opacity:1; }
+    100% { transform:translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.15) rotate(140deg); opacity:0; }
+  }
+
+  /* メッセージ＆クリアバナー */
+  #msg {
+    min-height:12px;
+    font-size:19px;
+    margin-top:14px;
+    text-align:center;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+  }
+  #msg.win-banner {
+    position:fixed;
+    left:50%;
+    bottom:20px;
+    transform:translateX(-50%);
+    z-index:58;
+    width:min(92vw, 430px);
+    margin-top:0;
+    padding:12px 24px 14px;
+    border-radius:22px;
+    background:linear-gradient(145deg, rgba(42, 56, 126, 0.94), rgba(18, 24, 66, 0.96));
+    border:1.5px solid rgba(255, 226, 122, 0.78);
+    box-shadow:
+      0 14px 36px rgba(3, 6, 24, 0.72),
+      0 0 32px rgba(255, 214, 90, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    animation:bannerPop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+  @keyframes bannerPop {
+    0%   { transform:translateX(-50%) scale(0.65) translateY(24px); opacity:0; }
+    100% { transform:translateX(-50%) scale(1) translateY(0); opacity:1; }
+  }
+  .win-stars {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin-bottom:2px;
+  }
+  .win-star-icon {
+    font-size:26px;
+    display:inline-block;
+    opacity:0;
+    filter:drop-shadow(0 0 12px rgba(255, 224, 92, 0.95));
+    animation:winStarPop 520ms cubic-bezier(0.34, 1.65, 0.64, 1) var(--sd, 0s) forwards,
+              winStarGlow 1.8s ease-in-out calc(var(--sd, 0s) + 0.55s) infinite;
+  }
+  .win-star-icon.mid { font-size:34px; margin-top:-6px; }
+  @keyframes winStarPop {
+    0%   { transform:scale(0) rotate(-65deg); opacity:0; }
+    75%  { transform:scale(1.22) rotate(10deg); opacity:1; }
+    100% { transform:scale(1) rotate(0deg); opacity:1; }
+  }
+  @keyframes winStarGlow {
+    0%, 100% { transform:scale(1) translateY(0); filter:drop-shadow(0 0 10px rgba(255, 224, 92, 0.85)); }
+    50%      { transform:scale(1.1) translateY(-2px); filter:drop-shadow(0 0 18px rgba(255, 240, 150, 1)); }
+  }
+  .win-text {
+    font-size:20px;
+    font-weight:800;
+    letter-spacing:.05em;
+    background:linear-gradient(180deg, #fffbe6 10%, #ffe066 65%, #ffb830 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:drop-shadow(0 2px 8px rgba(255, 196, 56, 0.45));
+  }
+
+  .hint {
+    font-size:12px;
+    color:rgba(206, 222, 255, 0.68);
+    margin-top:10px;
+    text-align:center;
+    line-height:1.75;
+  }
+
+  /* リッチな紙吹雪＆⭐パーティクル */
+  .confetti {
+    position:fixed;
+    top:-20px;
+    pointer-events:none;
+    z-index:60;
+    will-change:transform, opacity;
+    animation:confettiFall linear forwards;
+  }
+  .confetti.ribbon { border-radius:2px; }
+  .confetti.dot    { border-radius:50%; }
+  .confetti.foil   {
+    border-radius:2px;
+    box-shadow:0 0 8px rgba(255, 245, 190, 0.7);
+  }
+  @keyframes confettiFall {
+    0% {
+      transform:translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+      opacity:1;
+    }
+    25% {
+      transform:translate3d(var(--sway, 30px), 27vh, 0) rotateX(180deg) rotateY(140deg) rotateZ(180deg);
+    }
+    55% {
+      transform:translate3d(calc(var(--sway, 30px) * -0.7), 58vh, 0) rotateX(400deg) rotateY(320deg) rotateZ(410deg);
+      opacity:1;
+    }
+    85% {
+      opacity:0.92;
+    }
+    100% {
+      transform:translate3d(var(--sway2, 20px), 108vh, 0) rotateX(720deg) rotateY(540deg) rotateZ(760deg);
+      opacity:0;
+    }
+  }
+
+  /* 下から打ち上がるクラッカー紙吹雪 */
+  .confetti-burst {
+    position:fixed;
+    pointer-events:none;
+    z-index:61;
+    border-radius:2px;
+    animation:confettiPop cubic-bezier(0.15, 0.85, 0.35, 1) forwards;
+  }
+  @keyframes confettiPop {
+    0% {
+      transform:translate3d(0, 0, 0) scale(0.4) rotate(0deg);
+      opacity:1;
+    }
+    65% {
+      opacity:1;
+    }
+    100% {
+      transform:translate3d(var(--bx), var(--by), 0) scale(1) rotate(var(--br));
+      opacity:0;
+    }
+  }
+
+  /* クリア時のスターバースト＆光のリング */
+  .win-star-burst {
+    position:fixed;
+    pointer-events:none;
+    z-index:62;
+    filter:drop-shadow(0 0 10px rgba(255, 224, 96, 0.95));
+    animation:starExplosion cubic-bezier(0.12, 0.88, 0.28, 1) forwards;
+  }
+  @keyframes starExplosion {
+    0% {
+      transform:translate(-50%, -50%) scale(0.2) rotate(0deg);
+      opacity:0;
+    }
+    15% { opacity:1; }
+    70% { opacity:1; }
+    100% {
+      transform:translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(var(--ss, 1.2)) rotate(var(--sr, 200deg));
+      opacity:0;
+    }
+  }
+  .win-ring {
+    position:fixed;
+    left:50%;
+    top:44%;
+    width:36px;
+    height:36px;
+    border-radius:50%;
+    border:3px solid rgba(255, 228, 118, 0.88);
+    box-shadow:0 0 24px rgba(255, 224, 102, 0.7), inset 0 0 14px rgba(255, 240, 170, 0.5);
+    pointer-events:none;
+    z-index:59;
+    transform:translate(-50%, -50%) scale(0.4);
+    animation:ringExpand 950ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes ringExpand {
+    0%   { transform:translate(-50%, -50%) scale(0.35); opacity:0.95; }
+    100% { transform:translate(-50%, -50%) scale(11); opacity:0; }
+  }
+
+  /* レスポンシブ調整（スマホでも6本1段が美しく収まる） */
+  @media (max-width:520px) {
+    :root {
+      --bottle-w: 50px;
+      --bottle-h: 140px;
+      --neck-w: 24px;
+      --neck-h: 13px;
+      --body-top: 14px;
+      --body-h: 126px;
+      --glass-base-h: 5px;
+      --unit-h: 26.5px;
+      --curve-overlap: 5px;
+    }
+    body { padding:12px 10px 20px; }
+    h1 { font-size:22px; }
+    .sub { font-size:11.5px; }
+    .shelf-bottles { gap:11px; padding:0 8px; }
+    #board { gap:16px; margin-top:14px; }
+    .bar { margin:10px 0 4px; padding:6px 8px; gap:6px; }
+    button, select { font-size:13px; padding:5.5px 11px; }
+    .hint { font-size:11.5px; margin-top:6px; line-height:1.55; }
+  }
+  @media (max-width:375px) {
+    :root {
+      --bottle-w: 46px;
+      --bottle-h: 132px;
+      --neck-w: 22px;
+      --neck-h: 12px;
+      --body-top: 13px;
+      --body-h: 119px;
+      --glass-base-h: 5px;
+      --unit-h: 25px;
+      --curve-overlap: 5px;
+    }
+    .shelf-bottles { gap:7px; padding:0 4px; }
   }
 </style>
 </head>
 <body>
-  <h1><span class="star">★</span> カラーソート <span class="star">★</span></h1>
-  <div class="sub">いろわけパズル 〜 おなじ色を 1つのボトルに あつめよう</div>
+  <!-- 背景のスポットライト＆浮遊キラキラ -->
+  <div class="bg-lights" aria-hidden="true">
+    <div class="spotlight"></div>
+    <div class="spotlight-glow"></div>
+    <div class="ambient-vignette"></div>
+  </div>
+  <div class="bg-sparkles" id="bgSparkles" aria-hidden="true"></div>
+
+  <header>
+    <h1><span class="star">★</span> カラーソート <span class="star">★</span></h1>
+    <div class="sub">色分けパズル 〜 同じ色を1つのボトルに集めよう</div>
+  </header>
 
   <div class="bar">
-    <span class="stat">てすう：<b id="moves">0</b></span>
+    <span class="stat">手数：<b id="moves">0</b></span>
     <select id="level">
-      <option value="5">かんたん（5色）</option>
-      <option value="7" selected>ふつう（7色）</option>
-      <option value="9">むずかしい（9色）</option>
+      <option value="5">簡単（5色）</option>
+      <option value="7" selected>普通（7色）</option>
+      <option value="9">難しい（9色）</option>
     </select>
-    <button id="undo" class="sub2">↩ もどす</button>
-    <button id="reset" class="sub2">はじめから</button>
-    <button id="newgame">あたらしい問題</button>
+    <button id="undo" class="sub2">↩ 戻す</button>
+    <button id="reset" class="sub2">最初から</button>
+    <button id="newgame">新しい問題</button>
   </div>
 
   <div id="board"></div>
   <div id="msg"></div>
-  <div class="hint">あそびかた：ボトルをタップ → うつしたいボトルをタップ。<br>
-  上の色と おなじ色の上か、からのボトルにだけ うつせます。</div>
+  <div class="hint">遊び方：ボトルをタップ → 移したいボトルをタップ。<br>
+  上の色と同じ色の上か、空のボトルにだけ移せます。</div>
 
 <script>
 "use strict";
@@ -138,6 +1150,40 @@ let moves = 0;
 let history = [];
 let won = false;
 let audioCtx = null;
+let isAnimating = false;
+
+/* 背景の浮遊キラキラを初期化 */
+(function initBgSparkles(){
+  const container = document.getElementById("bgSparkles");
+  for(let i=0;i<18;i++){
+    const orb = document.createElement("div");
+    orb.className = "bg-orb";
+    const size = 4 + Math.random()*10;
+    const dur = 8 + Math.random()*12;
+    orb.style.cssText =
+      "left:" + (Math.random()*100).toFixed(1) + "%;" +
+      "top:" + (15 + Math.random()*82).toFixed(1) + "%;" +
+      "width:" + size.toFixed(1) + "px;height:" + size.toFixed(1) + "px;" +
+      "--op:" + (0.22 + Math.random()*0.38).toFixed(2) + ";" +
+      "--drift:" + ((Math.random()-0.5)*56).toFixed(1) + "px;" +
+      "animation-duration:" + dur.toFixed(1) + "s;" +
+      "animation-delay:" + (-Math.random()*dur).toFixed(1) + "s;";
+    container.appendChild(orb);
+  }
+  for(let i=0;i<14;i++){
+    const st = document.createElement("div");
+    st.className = "bg-star";
+    const size = 8 + Math.random()*12;
+    const dur = 3.2 + Math.random()*4.2;
+    st.style.cssText =
+      "left:" + (4 + Math.random()*92).toFixed(1) + "%;" +
+      "top:" + (6 + Math.random()*78).toFixed(1) + "%;" +
+      "width:" + size.toFixed(1) + "px;height:" + size.toFixed(1) + "px;" +
+      "animation-duration:" + dur.toFixed(1) + "s;" +
+      "animation-delay:" + (-Math.random()*dur).toFixed(1) + "s;";
+    container.appendChild(st);
+  }
+})();
 
 function beep(freq, dur, type, vol, when){
   try{
@@ -165,6 +1211,8 @@ function shuffle(a){
 }
 
 function newGame(){
+  isAnimating = false;
+  clearPourFX();
   const n = parseInt(document.getElementById("level").value, 10);
   let deck = [];
   for(let c=0;c<n;c++) for(let k=0;k<CAP;k++) deck.push(c);
@@ -176,7 +1224,7 @@ function newGame(){
   } while (bottles.some(bt => bt.every(v => v===bt[0])));
   bottles.push([], []); // 空ボトル2本
   selected = -1; moves = 0; history = []; won = false;
-  document.getElementById("msg").textContent = "";
+  resetMsg();
   render();
 }
 
@@ -210,28 +1258,327 @@ function doPour(from, to){
 function isComplete(b){ return b.length===CAP && b.every(v=>v===b[0]); }
 function checkWin(){ return bottles.every(b => b.length===0 || isComplete(b)); }
 
-function render(){
+function resetMsg(){
+  const msg = document.getElementById("msg");
+  msg.className = "";
+  msg.innerHTML = "";
+}
+
+function clearPourFX(){
+  document.querySelectorAll(".pour-stream, .splash-drop").forEach(el => el.remove());
+}
+
+/* 同じ色の連続する層を1つの液体ブロックにまとめて描画（境界を完全になくす） */
+function buildLiquidHTML(arr){
+  if(!arr.length) return "";
+  const runs = [];
+  for(let i=0; i<arr.length; i++){
+    if(runs.length && runs[runs.length - 1].color === arr[i]){
+      runs[runs.length - 1].count++;
+    } else {
+      runs.push({ color: arr[i], count: 1, startIdx: i });
+    }
+  }
+  return runs.map((r, rIdx)=>{
+    const col = COLORS[r.color];
+    const isTop = rIdx === runs.length - 1;
+    const hasBelow = rIdx > 0;
+    const cls = "unit" + (isTop ? " is-top" : "") + (hasBelow ? " diff-below" : "");
+    let bubbles = "";
+    for(let k=0; k<r.count; k++){
+      const seed = (r.startIdx + k) * 23 + r.color * 17;
+      const b1Left = 20 + (seed % 56);
+      const b1Top  = ((r.count - 1 - k + 0.35 + ((seed % 11) * 0.03)) / r.count) * 100;
+      const b2Left = 18 + (((r.startIdx + k) * 37 + r.color * 13) % 58);
+      const b2Top  = ((r.count - 1 - k + 0.62 + ((seed % 7) * 0.03)) / r.count) * 100;
+      bubbles +=
+        '<span class="bubble" style="left:' + b1Left + '%;top:' + b1Top.toFixed(1) + '%;width:4px;height:4px;"></span>' +
+        '<span class="bubble" style="left:' + b2Left + '%;top:' + b2Top.toFixed(1) + '%;width:2.5px;height:2.5px;"></span>';
+    }
+    return '<div class="' + cls + '" data-color="' + r.color + '" data-count="' + r.count + '" style="--c1:' + col.c1 + ';--c2:' + col.c2 + ';--run:' + r.count + ';z-index:' + (rIdx + 2) + '">' +
+      (isTop ? '<span class="meniscus-glint"></span>' : '') +
+      bubbles +
+    '</div>';
+  }).join("");
+}
+
+function render(opts){
+  const options = opts || {};
   document.getElementById("moves").textContent = moves;
   const board = document.getElementById("board");
   board.innerHTML = "";
-  bottles.forEach((b, i)=>{
-    const wrap = document.createElement("div");
-    wrap.className = "bottle-wrap" + (i===selected ? " selected":"") + (isComplete(b) ? " done":"");
-    wrap.innerHTML =
-      '<div class="cap-badge">⭐</div>' +
-      '<div class="bottle">' +
-        '<div class="neck"></div>' +
-        '<div class="body-glass"><div class="liquid">' +
-          b.map(c=>'<div class="unit" style="background:linear-gradient(180deg,'+COLORS[c].c1+','+COLORS[c].c2+')"></div>').join("") +
-        '</div><div class="shine"></div></div>' +
-      '</div>';
-    wrap.addEventListener("click", ()=> onTap(i, wrap));
-    board.appendChild(wrap);
+
+  // ボトルを2段の棚板にバランスよく配置（上段 ceil(len/2) 本、下段 残り）
+  const topCount = Math.ceil(bottles.length / 2);
+  const rows = [
+    { start: 0, end: topCount },
+    { start: topCount, end: bottles.length }
+  ];
+
+  rows.forEach(row => {
+    if(row.start >= row.end) return;
+    const shelfRow = document.createElement("div");
+    shelfRow.className = "shelf-row";
+
+    const shelfBottles = document.createElement("div");
+    shelfBottles.className = "shelf-bottles";
+
+    for(let i = row.start; i < row.end; i++){
+      const b = bottles[i];
+      const complete = isComplete(b);
+      const wrap = document.createElement("div");
+      let cls = "bottle-wrap";
+      if(i === selected) cls += " selected";
+      if(complete) cls += " done";
+      if(options.justPoured === i) cls += " just-poured";
+      if(options.justCompleted === i) cls += " just-completed";
+      if(options.winDance) cls += " win-dance";
+      wrap.className = cls;
+      wrap.dataset.idx = String(i);
+      if(options.winDance){
+        wrap.style.setProperty("--dance-delay", (i * 0.065).toFixed(3) + "s");
+      }
+
+      const bottomColor = b.length ? COLORS[b[0]].c1 : "transparent";
+      const bottomRefract = b.length ? COLORS[b[0]].c1 + "55" : "rgba(215, 238, 255, 0.28)";
+      wrap.style.setProperty("--bottom-glow", bottomColor);
+      wrap.style.setProperty("--bottom-refract", bottomRefract);
+
+      wrap.innerHTML =
+        '<div class="cap-badge">⭐</div>' +
+        '<div class="bottle">' +
+          '<div class="glass-stopper"></div>' +
+          '<div class="neck-lip"></div>' +
+          '<div class="neck"></div>' +
+          '<div class="body-glass">' +
+            '<div class="glass-base"></div>' +
+            '<div class="liquid">' +
+              buildLiquidHTML(b) +
+            '</div>' +
+            '<div class="glass-front">' +
+              '<div class="shine-main"></div>' +
+              '<div class="shine-edge"></div>' +
+              '<div class="shine-sub"></div>' +
+              '<div class="shine-shoulder"></div>' +
+              '<div class="shine-bottom"></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="bottle-caustic"></div>' +
+        '<div class="bottle-shadow"></div>';
+
+      wrap.addEventListener("click", ()=> onTap(i, wrap));
+      shelfBottles.appendChild(wrap);
+    }
+
+    const shelfBoard = document.createElement("div");
+    shelfBoard.className = "shelf-board";
+    shelfBoard.innerHTML = '<div class="shelf-top"></div><div class="shelf-front"></div>';
+
+    shelfRow.appendChild(shelfBottles);
+    shelfRow.appendChild(shelfBoard);
+    board.appendChild(shelfRow);
   });
 }
 
+/* 液体のしぶきパーティクルを発生 */
+function spawnSplashes(x, y, color){
+  for(let k=0;k<6;k++){
+    const drop = document.createElement("div");
+    drop.className = "splash-drop";
+    const angle = -Math.PI * (0.18 + Math.random()*0.64);
+    const dist = 12 + Math.random()*18;
+    drop.style.cssText =
+      "left:" + (x - 3) + "px;top:" + (y - 3) + "px;" +
+      "background:" + color + ";color:" + color + ";" +
+      "--sx:" + (Math.cos(angle)*dist).toFixed(1) + "px;" +
+      "--sy:" + (Math.sin(angle)*dist - 4).toFixed(1) + "px;" +
+      "animation-delay:" + (k * 35) + "ms;";
+    document.body.appendChild(drop);
+    setTimeout(()=> drop.remove(), 600);
+  }
+}
+
+/* 個別ボトル完成時のミニ⭐バースト */
+function spawnCompleteStars(bottleIdx){
+  const wrap = document.querySelector('.bottle-wrap[data-idx="' + bottleIdx + '"]');
+  if(!wrap) return;
+  const r = wrap.querySelector(".bottle").getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + 8;
+  const icons = ["⭐", "✨", "⭐", "✨", "⭐", "✨"];
+  icons.forEach((ic, idx)=>{
+    const el = document.createElement("div");
+    el.className = "mini-star";
+    el.textContent = ic;
+    const ang = (-Math.PI * 0.9) + (idx / (icons.length - 1)) * (Math.PI * 0.8);
+    const dist = 34 + Math.random() * 24;
+    el.style.cssText =
+      "left:" + cx + "px;top:" + cy + "px;" +
+      "--tx:" + (Math.cos(ang) * dist).toFixed(1) + "px;" +
+      "--ty:" + (Math.sin(ang) * dist - 12).toFixed(1) + "px;" +
+      "animation-delay:" + (idx * 30) + "ms;";
+    document.body.appendChild(el);
+    setTimeout(()=> el.remove(), 900);
+  });
+}
+
+/* 滑らかな注ぎアニメーション（傾き移動＋液体の流れ＋増減） */
+function animatePour(from, to, onDone){
+  const fromWrap = document.querySelector('.bottle-wrap[data-idx="' + from + '"]');
+  const toWrap   = document.querySelector('.bottle-wrap[data-idx="' + to + '"]');
+  if(!fromWrap || !toWrap){ onDone(); return; }
+
+  const fromBottle = fromWrap.querySelector(".bottle");
+  const toBottle   = toWrap.querySelector(".bottle");
+  const toBody     = toWrap.querySelector(".body-glass");
+
+  const run = topRun(bottles[from]);
+  const pourCount = Math.min(run.count, CAP - bottles[to].length);
+  const pourColor = COLORS[run.color];
+
+  const fromRect = fromBottle.getBoundingClientRect();
+  const toRect   = toBottle.getBoundingClientRect();
+  const toBodyRect = toBody.getBoundingClientRect();
+
+  // selected の translateY(-16px) を除いた本来の基準中心座標
+  const liftOffset = fromWrap.classList.contains("selected") ? 16 : 0;
+  const baseCenterX = fromRect.left + fromRect.width / 2;
+  const baseCenterY = fromRect.top + fromRect.height / 2 + liftOffset;
+
+  // 傾ける方向を決定（元ボトルが右にあるなら左へ傾ける、左にあるなら右へ）
+  let dir = (baseCenterX > toRect.left + toRect.width / 2) ? -1 : 1;
+  // 画面端にはみ出さないよう補正
+  if(toRect.left < 90) dir = -1;
+  if(window.innerWidth - toRect.right < 90) dir = 1;
+
+  const angleDeg = dir * 68;
+  const rad = angleDeg * Math.PI / 180;
+  const halfH = fromRect.height / 2;
+
+  // 回転後の注ぎ口位置オフセット（口は中心から上へ halfH）
+  const mouthOffsetX = halfH * Math.sin(rad);
+  const mouthOffsetY = -halfH * Math.cos(rad);
+
+  // 先ボトルの口の真上14pxに注ぎ口を合わせる
+  const pourMouthX = toRect.left + toRect.width / 2;
+  const pourMouthY = toRect.top - 14;
+
+  const dx = (pourMouthX - mouthOffsetX) - baseCenterX;
+  const dy = (pourMouthY - mouthOffsetY) - baseCenterY;
+
+  const fromRow = fromWrap.closest(".shelf-row");
+  if(fromRow) fromRow.classList.add("has-pouring");
+  fromWrap.classList.add("is-pouring");
+  toWrap.classList.add("is-receiving");
+
+  // 1. 元ボトルを滑らかに移動＆傾ける
+  fromBottle.style.transition = "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)";
+  fromBottle.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px) rotate(" + angleDeg + "deg)";
+
+  // ユニット高さと液面高さを実測
+  const rootStyle = getComputedStyle(document.documentElement);
+  const unitH = parseFloat(rootStyle.getPropertyValue("--unit-h")) || 31;
+  const baseH = parseFloat(rootStyle.getPropertyValue("--glass-base-h")) || 6;
+  const curveOverlap = parseFloat(rootStyle.getPropertyValue("--curve-overlap")) || 6;
+  const existingCount = bottles[to].length;
+  const liquidSurfaceY = toBodyRect.bottom - baseH - existingCount * unitH;
+
+  // 2. 傾いたタイミングで液体ストリーム＋元減少＋先増加を実行
+  setTimeout(()=>{
+    sndPour();
+
+    // 液体の流れ（ストリーム）
+    const streamH = Math.max(24, liquidSurfaceY - pourMouthY + 4);
+    const stream = document.createElement("div");
+    stream.className = "pour-stream";
+    stream.style.cssText =
+      "left:" + pourMouthX.toFixed(1) + "px;" +
+      "top:" + pourMouthY.toFixed(1) + "px;" +
+      "height:" + streamH.toFixed(1) + "px;" +
+      "--sc1:" + pourColor.c1 + ";--sc2:" + pourColor.c2 + ";" +
+      "transform:scaleY(0);transition:transform 110ms ease-out;";
+    document.body.appendChild(stream);
+
+    requestAnimationFrame(()=>{
+      stream.style.transform = "scaleY(1)";
+    });
+
+    // 元ボトルの最上ブロックを pourCount 分だけ滑らかに縮める
+    const fromUnits = Array.from(fromWrap.querySelectorAll(".liquid .unit"));
+    const fromTopUnit = fromUnits[fromUnits.length - 1];
+    if(fromTopUnit){
+      const fromHasBelow = fromTopUnit.classList.contains("diff-below");
+      const remain = Math.max(0, run.count - pourCount);
+      fromTopUnit.style.height = (remain === 0 ? 0 : remain * unitH + (fromHasBelow ? curveOverlap : 0)) + "px";
+      if(remain === 0){
+        fromTopUnit.classList.add("draining-empty");
+        fromTopUnit.style.opacity = "0.75";
+      }
+    }
+
+    // 先ボトル：同じ色の上へ注ぐときは既存ブロック自体をそのまま伸ばして境界ゼロで混ぜる
+    const toLiquid = toWrap.querySelector(".liquid");
+    const toUnits = Array.from(toLiquid.querySelectorAll(".unit"));
+    const toTopUnit = toUnits[toUnits.length - 1];
+    let growTarget = null;
+    let targetHeight = 0;
+
+    if(toTopUnit && parseInt(toTopUnit.dataset.color, 10) === run.color){
+      const curCount = parseInt(toTopUnit.dataset.count, 10) || 1;
+      const toHasBelow = toTopUnit.classList.contains("diff-below");
+      const extra = toHasBelow ? curveOverlap : 0;
+      toTopUnit.style.height = (curCount * unitH + extra) + "px";
+      growTarget = toTopUnit;
+      targetHeight = (curCount + pourCount) * unitH + extra;
+    } else {
+      if(toTopUnit) toTopUnit.classList.remove("is-top");
+      const u = document.createElement("div");
+      const hasBelow = existingCount > 0;
+      u.className = "unit is-top" + (hasBelow ? " diff-below" : "");
+      u.dataset.color = String(run.color);
+      u.dataset.count = String(pourCount);
+      u.style.cssText = "--c1:" + pourColor.c1 + ";--c2:" + pourColor.c2 + ";--run:" + pourCount + ";z-index:" + (toUnits.length + 2) + ";height:0px;";
+      u.innerHTML = '<span class="meniscus-glint"></span>';
+      toLiquid.appendChild(u);
+      growTarget = u;
+      targetHeight = pourCount * unitH + (hasBelow ? curveOverlap : 0);
+    }
+
+    // 受け口に水しぶき
+    setTimeout(()=> spawnSplashes(pourMouthX, liquidSurfaceY, pourColor.c1), 70);
+
+    requestAnimationFrame(()=>{
+      requestAnimationFrame(()=>{
+        if(growTarget) growTarget.style.height = targetHeight + "px";
+      });
+    });
+
+    // 3. 注ぎ終わり：ストリームを切り、元ボトルを棚に戻す
+    setTimeout(()=>{
+      stream.style.transformOrigin = "bottom center";
+      stream.style.transition = "transform 110ms ease-in, opacity 110ms ease-in";
+      stream.style.transform = "scaleY(0)";
+      stream.style.opacity = "0";
+      setTimeout(()=> stream.remove(), 130);
+
+      fromWrap.classList.remove("selected");
+      fromBottle.style.transition = "transform 200ms cubic-bezier(0.22, 1, 0.36, 1)";
+      fromBottle.style.transform = "translate(0px, 0px) rotate(0deg)";
+    }, 280);
+
+    // 4. 完了コールバック
+    setTimeout(()=>{
+      if(fromRow) fromRow.classList.remove("has-pouring");
+      fromWrap.classList.remove("is-pouring");
+      toWrap.classList.remove("is-receiving");
+      onDone();
+    }, 485);
+  }, 195);
+}
+
 function onTap(i, el){
-  if(won) return;
+  if(won || isAnimating) return;
   if(selected === -1){
     if(!bottles[i].length || isComplete(bottles[i])) { if(bottles[i].length) sndBad(); return; }
     selected = i; sndPick(); render(); return;
@@ -239,20 +1586,27 @@ function onTap(i, el){
   if(selected === i){ selected = -1; render(); return; }
   const from = selected;
   if(canPour(from, i)){
-    // 注ぐアニメーション：元のボトルを傾けてから反映
-    const wraps = document.querySelectorAll(".bottle-wrap");
-    if(wraps[from]) wraps[from].classList.add("pouring");
-    sndPour();
-    setTimeout(()=>{
+    isAnimating = true;
+    const wasComplete = isComplete(bottles[i]);
+    animatePour(from, i, ()=>{
       doPour(from, i);
       selected = -1;
-      render();
-      if(checkWin()){
+      const nowComplete = !wasComplete && isComplete(bottles[i]);
+      const isWinNow = checkWin();
+      render({
+        justPoured: i,
+        justCompleted: nowComplete ? i : -1,
+        winDance: isWinNow
+      });
+      if(nowComplete) spawnCompleteStars(i);
+      isAnimating = false;
+      if(isWinNow){
         won = true;
-        document.getElementById("msg").textContent = "🎉 クリア！ " + moves + "て で できたね！";
-        sndWin(); confetti();
+        showWinBanner(moves);
+        sndWin();
+        confetti();
       }
-    }, 240);
+    });
   } else {
     sndBad();
     if(bottles[i].length && !isComplete(bottles[i])) { selected = i; sndPick(); }
@@ -260,32 +1614,119 @@ function onTap(i, el){
   }
 }
 
+function showWinBanner(moveCount){
+  const msg = document.getElementById("msg");
+  msg.className = "win-banner";
+  msg.innerHTML =
+    '<div class="win-stars">' +
+      '<span class="win-star-icon" style="--sd:0.05s">⭐</span>' +
+      '<span class="win-star-icon mid" style="--sd:0.20s">⭐</span>' +
+      '<span class="win-star-icon" style="--sd:0.35s">⭐</span>' +
+    '</div>' +
+    '<div class="win-text">🎉 クリア！ ' + moveCount + '手で完成！</div>';
+}
+
+/* リッチな紙吹雪と⭐のクリア演出 */
 function confetti(){
-  const cols = COLORS.map(c=>c.c1);
-  for(let i=0;i<70;i++){
+  const cols = COLORS.map(c=>c.c1).concat(["#fff3a1", "#ffffff", "#ffd43b"]);
+
+  // 1. 中央から広がるゴールドの光輪リップル（2重）
+  [0, 180].forEach(delay => {
+    setTimeout(()=>{
+      const ring = document.createElement("div");
+      ring.className = "win-ring";
+      document.body.appendChild(ring);
+      setTimeout(()=> ring.remove(), 1050);
+    }, delay);
+  });
+
+  // 2. 放射状に弾ける黄金の⭐スターバースト
+  const cx = window.innerWidth * 0.5;
+  const cy = window.innerHeight * 0.42;
+  const starSymbols = ["⭐", "🌟", "✨", "⭐", "✦"];
+  for(let i=0;i<26;i++){
+    const s = document.createElement("div");
+    s.className = "win-star-burst";
+    s.textContent = starSymbols[i % starSymbols.length];
+    const ang = (Math.PI * 2 * i / 26) + (Math.random() - 0.5) * 0.25;
+    const dist = 90 + Math.random() * Math.min(window.innerWidth * 0.44, 240);
+    const size = 16 + Math.random() * 18;
+    s.style.cssText =
+      "left:" + cx + "px;top:" + cy + "px;font-size:" + size.toFixed(1) + "px;" +
+      "color:#ffe066;" +
+      "--sx:" + (Math.cos(ang)*dist).toFixed(1) + "px;" +
+      "--sy:" + (Math.sin(ang)*dist - 30).toFixed(1) + "px;" +
+      "--ss:" + (0.9 + Math.random()*0.65).toFixed(2) + ";" +
+      "--sr:" + ((Math.random()-0.5)*320).toFixed(0) + "deg;" +
+      "animation-duration:" + (0.95 + Math.random()*0.65).toFixed(2) + "s;" +
+      "animation-delay:" + (Math.random()*0.25).toFixed(2) + "s;";
+    document.body.appendChild(s);
+    setTimeout(()=> s.remove(), 2100);
+  }
+
+  // 3. 左右の下部からクラッカー風に打ち上がる紙吹雪
+  [0.12, 0.88].forEach((sideX, sideIdx) => {
+    const ox = window.innerWidth * sideX;
+    const oy = window.innerHeight * 0.78;
+    const dirX = sideIdx === 0 ? 1 : -1;
+    for(let i=0;i<26;i++){
+      const p = document.createElement("div");
+      p.className = "confetti-burst";
+      const w = 6 + Math.random()*7;
+      const h = 4 + Math.random()*9;
+      const bx = dirX * (60 + Math.random()*240);
+      const by = -(180 + Math.random()*320);
+      p.style.cssText =
+        "left:" + ox + "px;top:" + oy + "px;" +
+        "width:" + w.toFixed(1) + "px;height:" + h.toFixed(1) + "px;" +
+        "background:" + cols[(i + sideIdx * 3) % cols.length] + ";" +
+        "--bx:" + bx.toFixed(1) + "px;--by:" + by.toFixed(1) + "px;" +
+        "--br:" + ((Math.random()-0.5)*720).toFixed(0) + "deg;" +
+        "animation-duration:" + (0.95 + Math.random()*0.7).toFixed(2) + "s;" +
+        "animation-delay:" + (Math.random()*0.18).toFixed(2) + "s;";
+      document.body.appendChild(p);
+      setTimeout(()=> p.remove(), 2000);
+    }
+  });
+
+  // 4. 上空から3Dひらひら舞い落ちる多形状の紙吹雪
+  const shapes = ["ribbon", "ribbon", "dot", "foil"];
+  for(let i=0;i<95;i++){
     const d = document.createElement("div");
-    d.className = "confetti";
-    const s = 6 + Math.random()*8;
-    d.style.cssText = "left:" + (Math.random()*100) + "vw;width:" + s + "px;height:" + (s*0.5) + "px;background:" +
-      cols[i % cols.length] + ";animation-duration:" + (1.6 + Math.random()*1.8) + "s;animation-delay:" + (Math.random()*0.5) + "s;";
+    const shape = shapes[i % shapes.length];
+    d.className = "confetti " + shape;
+    const s = 7 + Math.random()*9;
+    const w = shape === "ribbon" ? s : (shape === "dot" ? s * 0.72 : s * 0.85);
+    const h = shape === "ribbon" ? s * 0.48 : (shape === "dot" ? s * 0.72 : s * 0.85);
+    const sway = (Math.random() - 0.5) * 110;
+    const sway2 = (Math.random() - 0.5) * 130;
+    d.style.cssText =
+      "left:" + (Math.random()*100).toFixed(1) + "vw;" +
+      "width:" + w.toFixed(1) + "px;height:" + h.toFixed(1) + "px;" +
+      "background:" + cols[i % cols.length] + ";" +
+      "--sway:" + sway.toFixed(1) + "px;--sway2:" + sway2.toFixed(1) + "px;" +
+      "animation-duration:" + (2.0 + Math.random()*2.1).toFixed(2) + "s;" +
+      "animation-delay:" + (Math.random()*0.9).toFixed(2) + "s;";
     document.body.appendChild(d);
-    setTimeout(()=> d.remove(), 4200);
+    setTimeout(()=> d.remove(), 5200);
   }
 }
 
 document.getElementById("undo").addEventListener("click", ()=>{
+  if(isAnimating) return;
   const h = history.pop();
   if(!h) return;
   bottles = h.state; moves = h.moves; selected = -1; won = false;
-  document.getElementById("msg").textContent = "";
+  resetMsg();
   render();
 });
 document.getElementById("reset").addEventListener("click", ()=>{
+  if(isAnimating) return;
   if(history.length){
     bottles = history[0].state; moves = 0; history = [];
   }
   selected = -1; won = false;
-  document.getElementById("msg").textContent = "";
+  resetMsg();
   render();
 });
 document.getElementById("newgame").addEventListener("click", newGame);
