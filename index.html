@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>カラーソート 〜 いろわけパズル</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; }
+  body {
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    background: radial-gradient(1200px 800px at 50% -10%, #2b3a6e 0%, #141b3d 55%, #0b1030 100%);
+    color:#fff; min-height:100%;
+    display:flex; flex-direction:column; align-items:center;
+    padding:14px 10px 30px; user-select:none; -webkit-user-select:none;
+    overflow-x:hidden;
+  }
+  h1 { font-size:26px; letter-spacing:.08em; text-shadow:0 2px 10px rgba(120,160,255,.55); }
+  h1 .star { color:#ffd94d; }
+  .sub { font-size:12px; opacity:.75; margin-top:2px; }
+  .bar {
+    display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center;
+    margin:14px 0 6px; max-width:560px;
+  }
+  .bar .stat {
+    background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18);
+    border-radius:999px; padding:6px 14px; font-size:14px;
+  }
+  button, select {
+    font-family:inherit; font-size:15px; color:#fff; cursor:pointer;
+    background:linear-gradient(180deg,#4a63c8,#35499c);
+    border:1px solid rgba(255,255,255,.25); border-radius:999px;
+    padding:8px 16px; box-shadow:0 3px 0 rgba(0,0,0,.35);
+  }
+  button:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.35); }
+  button.sub2 { background:linear-gradient(180deg,#5a5f7d,#3c405c); }
+  select option { color:#111; }
+  #board {
+    display:flex; flex-wrap:wrap; justify-content:center; align-content:flex-start;
+    gap:26px 16px; max-width:560px; margin-top:22px; padding:0 4px;
+  }
+  .shelf {
+    position:relative; width:100%; height:0;
+  }
+  .bottle-wrap {
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    cursor:pointer; position:relative;
+  }
+  .bottle {
+    position:relative; width:52px; height:158px;
+    transition:transform .18s ease;
+    transform-origin:50% 90%;
+    filter:drop-shadow(0 6px 6px rgba(0,0,0,.45));
+  }
+  .bottle-wrap.selected .bottle { transform:translateY(-16px); }
+  .bottle-wrap.pouring .bottle { transform:rotate(-38deg) translate(-6px,-14px); }
+  .bottle-wrap.done .bottle { filter:drop-shadow(0 0 10px rgba(255,230,120,.85)); }
+  .neck {
+    position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:26px; height:16px; border-radius:6px 6px 3px 3px;
+    background:linear-gradient(90deg, rgba(190,220,255,.25), rgba(255,255,255,.55) 45%, rgba(190,220,255,.25));
+    border:2px solid rgba(210,230,255,.75); border-bottom:none; z-index:3;
+  }
+  .body-glass {
+    position:absolute; top:13px; left:0; width:52px; height:145px;
+    border-radius:12px 12px 22px 22px;
+    border:2px solid rgba(210,230,255,.75);
+    background:linear-gradient(90deg, rgba(190,220,255,.14), rgba(255,255,255,.20) 40%, rgba(190,220,255,.10));
+    overflow:hidden; z-index:1;
+  }
+  .liquid { position:absolute; left:0; bottom:0; width:100%; display:flex; flex-direction:column-reverse; }
+  .unit { width:100%; height:34px; position:relative; }
+  .unit::after {
+    content:""; position:absolute; top:0; left:0; right:0; height:5px;
+    background:rgba(255,255,255,.35); border-radius:50%;
+  }
+  .shine {
+    position:absolute; top:22px; left:7px; width:8px; height:105px; border-radius:6px;
+    background:linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.05)); z-index:2;
+  }
+  .cap-badge {
+    font-size:15px; height:18px; line-height:18px; opacity:0; transition:opacity .2s;
+  }
+  .bottle-wrap.done .cap-badge { opacity:1; }
+  #msg { min-height:30px; font-size:19px; margin-top:16px; text-align:center; }
+  .hint { font-size:12px; opacity:.65; margin-top:6px; text-align:center; line-height:1.7; }
+  .confetti { position:fixed; top:-12px; border-radius:3px; pointer-events:none; z-index:50;
+    animation:fall linear forwards; }
+  @keyframes fall { to { transform:translateY(105vh) rotate(720deg); opacity:.9; } }
+  @media (max-width:420px){
+    .bottle{ width:46px; height:142px; }
+    .body-glass{ width:46px; height:130px; }
+    .unit{ height:30px; }
+    #board{ gap:22px 11px; }
+  }
+</style>
+</head>
+<body>
+  <h1><span class="star">★</span> カラーソート <span class="star">★</span></h1>
+  <div class="sub">いろわけパズル 〜 おなじ色を 1つのボトルに あつめよう</div>
+
+  <div class="bar">
+    <span class="stat">てすう：<b id="moves">0</b></span>
+    <select id="level">
+      <option value="5">かんたん（5色）</option>
+      <option value="7" selected>ふつう（7色）</option>
+      <option value="9">むずかしい（9色）</option>
+    </select>
+    <button id="undo" class="sub2">↩ もどす</button>
+    <button id="reset" class="sub2">はじめから</button>
+    <button id="newgame">あたらしい問題</button>
+  </div>
+
+  <div id="board"></div>
+  <div id="msg"></div>
+  <div class="hint">あそびかた：ボトルをタップ → うつしたいボトルをタップ。<br>
+  上の色と おなじ色の上か、からのボトルにだけ うつせます。</div>
+
+<script>
+"use strict";
+const CAP = 4; // 1ボトルの容量
+const COLORS = [
+  { name:"あか",   c1:"#ff6b6b", c2:"#e03131" },
+  { name:"あお",   c1:"#4dabf7", c2:"#1971c2" },
+  { name:"みどり", c1:"#69db7c", c2:"#2f9e44" },
+  { name:"きいろ", c1:"#ffe066", c2:"#f5a623" },
+  { name:"むらさき", c1:"#da77f2", c2:"#9c36b5" },
+  { name:"オレンジ", c1:"#ffa94d", c2:"#e8590c" },
+  { name:"ピンク", c1:"#faa2c1", c2:"#d6336c" },
+  { name:"みずいろ", c1:"#66d9e8", c2:"#1098ad" },
+  { name:"ちゃいろ", c1:"#c08a5a", c2:"#8a5a2b" },
+  { name:"しろ",   c1:"#f8f9fa", c2:"#ced4da" },
+];
+
+let bottles = [];   // 各ボトル = 色indexの配列（下→上）
+let selected = -1;
+let moves = 0;
+let history = [];
+let won = false;
+let audioCtx = null;
+
+function beep(freq, dur, type, vol, when){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const t = audioCtx.currentTime + (when||0);
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol||0.06, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur);
+  }catch(e){}
+}
+const sndPick = ()=> beep(660, .07, "sine", .05);
+const sndPour = ()=> { beep(320,.12,"sine",.06); beep(440,.12,"sine",.05,.06); };
+const sndBad  = ()=> beep(160, .15, "square", .04);
+const sndWin  = ()=> [523,659,784,1047].forEach((f,i)=> beep(f,.22,"triangle",.07,i*.11));
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function newGame(){
+  const n = parseInt(document.getElementById("level").value, 10);
+  let deck = [];
+  for(let c=0;c<n;c++) for(let k=0;k<CAP;k++) deck.push(c);
+  // 完成済みボトルができないよう配り直す
+  do {
+    shuffle(deck);
+    bottles = [];
+    for(let b=0;b<n;b++) bottles.push(deck.slice(b*CAP, b*CAP+CAP));
+  } while (bottles.some(bt => bt.every(v => v===bt[0])));
+  bottles.push([], []); // 空ボトル2本
+  selected = -1; moves = 0; history = []; won = false;
+  document.getElementById("msg").textContent = "";
+  render();
+}
+
+function topRun(b){
+  if(!b.length) return { color:-1, count:0 };
+  const color = b[b.length-1];
+  let count = 0;
+  for(let i=b.length-1;i>=0 && b[i]===color;i--) count++;
+  return { color, count };
+}
+
+function canPour(from, to){
+  if(from===to) return false;
+  const s = bottles[from], d = bottles[to];
+  if(!s.length || d.length>=CAP) return false;
+  if(!d.length) return true;
+  return d[d.length-1] === s[s.length-1];
+}
+
+function doPour(from, to){
+  const s = bottles[from], d = bottles[to];
+  const run = topRun(s);
+  const space = CAP - d.length;
+  const n = Math.min(run.count, space);
+  history.push({ state: bottles.map(b=>b.slice()), moves });
+  for(let i=0;i<n;i++) d.push(s.pop());
+  moves++;
+  return n;
+}
+
+function isComplete(b){ return b.length===CAP && b.every(v=>v===b[0]); }
+function checkWin(){ return bottles.every(b => b.length===0 || isComplete(b)); }
+
+function render(){
+  document.getElementById("moves").textContent = moves;
+  const board = document.getElementById("board");
+  board.innerHTML = "";
+  bottles.forEach((b, i)=>{
+    const wrap = document.createElement("div");
+    wrap.className = "bottle-wrap" + (i===selected ? " selected":"") + (isComplete(b) ? " done":"");
+    wrap.innerHTML =
+      '<div class="cap-badge">⭐</div>' +
+      '<div class="bottle">' +
+        '<div class="neck"></div>' +
+        '<div class="body-glass"><div class="liquid">' +
+          b.map(c=>'<div class="unit" style="background:linear-gradient(180deg,'+COLORS[c].c1+','+COLORS[c].c2+')"></div>').join("") +
+        '</div><div class="shine"></div></div>' +
+      '</div>';
+    wrap.addEventListener("click", ()=> onTap(i, wrap));
+    board.appendChild(wrap);
+  });
+}
+
+function onTap(i, el){
+  if(won) return;
+  if(selected === -1){
+    if(!bottles[i].length || isComplete(bottles[i])) { if(bottles[i].length) sndBad(); return; }
+    selected = i; sndPick(); render(); return;
+  }
+  if(selected === i){ selected = -1; render(); return; }
+  const from = selected;
+  if(canPour(from, i)){
+    // 注ぐアニメーション：元のボトルを傾けてから反映
+    const wraps = document.querySelectorAll(".bottle-wrap");
+    if(wraps[from]) wraps[from].classList.add("pouring");
+    sndPour();
+    setTimeout(()=>{
+      doPour(from, i);
+      selected = -1;
+      render();
+      if(checkWin()){
+        won = true;
+        document.getElementById("msg").textContent = "🎉 クリア！ " + moves + "て で できたね！";
+        sndWin(); confetti();
+      }
+    }, 240);
+  } else {
+    sndBad();
+    if(bottles[i].length && !isComplete(bottles[i])) { selected = i; sndPick(); }
+    render();
+  }
+}
+
+function confetti(){
+  const cols = COLORS.map(c=>c.c1);
+  for(let i=0;i<70;i++){
+    const d = document.createElement("div");
+    d.className = "confetti";
+    const s = 6 + Math.random()*8;
+    d.style.cssText = "left:" + (Math.random()*100) + "vw;width:" + s + "px;height:" + (s*0.5) + "px;background:" +
+      cols[i % cols.length] + ";animation-duration:" + (1.6 + Math.random()*1.8) + "s;animation-delay:" + (Math.random()*0.5) + "s;";
+    document.body.appendChild(d);
+    setTimeout(()=> d.remove(), 4200);
+  }
+}
+
+document.getElementById("undo").addEventListener("click", ()=>{
+  const h = history.pop();
+  if(!h) return;
+  bottles = h.state; moves = h.moves; selected = -1; won = false;
+  document.getElementById("msg").textContent = "";
+  render();
+});
+document.getElementById("reset").addEventListener("click", ()=>{
+  if(history.length){
+    bottles = history[0].state; moves = 0; history = [];
+  }
+  selected = -1; won = false;
+  document.getElementById("msg").textContent = "";
+  render();
+});
+document.getElementById("newgame").addEventListener("click", newGame);
+document.getElementById("level").addEventListener("change", newGame);
+
+newGame();
+</script>
+</body>
+</html>
